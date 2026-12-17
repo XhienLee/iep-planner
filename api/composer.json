@@ -1,0 +1,35 @@
+{
+    "name": "xhienlee/iep-planner-api",
+    "description": "REST API for the IEP Planner: learner profiles, goals, supports, progress and a printable IEP PDF.",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.2",
+        "ext-pdo": "*",
+        "ext-json": "*",
+        "ext-mbstring": "*",
+        "tecnickcom/tcpdf": "^6.11"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "IepPlanner\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "IepPlanner\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "migrate": "php bin/migrate.php",
+        "seed": "php bin/seed.php",
+        "serve": "php -S 127.0.0.1:8000 -t public public/router.php"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

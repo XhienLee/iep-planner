@@ -1,0 +1,7 @@
+# Apache: send API calls to index.php and every other unknown path to the Vue app.
+Options -Indexes
+RewriteEngine On
+RewriteRule ^api(/.*)?$ index.php [L,QSA]
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^ - [L]
+RewriteRule ^ index.html [L]
