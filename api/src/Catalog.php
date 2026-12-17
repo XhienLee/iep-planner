@@ -24,54 +24,6 @@ final class Catalog
         'transition' => 'Pre-vocational and transition',
     ];
 
-    public const GOAL_STARTERS = [
-        'reading' => [
-            'Given a list of ___ CVC words, the learner will read them aloud with ___% accuracy.',
-            'After listening to a short story, the learner will answer ___ of 5 "who, what, where" questions.',
-            'The learner will name all 26 letters and their sounds in ___ of ___ trials.',
-        ],
-        'writing' => [
-            'The learner will copy a ___-word sentence with correct spacing in ___ of 5 tries.',
-            'Using a picture prompt, the learner will write ___ sentences with a capital letter and end mark.',
-            'The learner will write their full name without a model in ___ of 5 tries.',
-        ],
-        'math' => [
-            'Using counters, the learner will add numbers up to ___ with ___% accuracy.',
-            'The learner will identify coins and bills up to ₱___ in ___ of 5 trials.',
-            'The learner will tell time to the hour on an analog clock in ___ of 5 trials.',
-        ],
-        'communication' => [
-            'The learner will ask for help using words, signs or a picture card in ___ of 5 chances.',
-            'The learner will follow ___-step directions without repeating in ___ of 5 trials.',
-            'The learner will greet a classmate or teacher on arrival on ___ of 5 school days.',
-        ],
-        'social' => [
-            'During group work, the learner will take turns for ___ minutes with ___ reminders or fewer.',
-            'The learner will name a feeling and a way to calm down when upset in ___ of 5 events.',
-            'The learner will join a group activity at recess on ___ of 5 days.',
-        ],
-        'behavior' => [
-            'The learner will stay with a seated task for ___ minutes with ___ prompt or fewer.',
-            'When frustrated, the learner will use a break card instead of leaving the room in ___ of 5 events.',
-            'The learner will move between activities within ___ minutes using a visual schedule.',
-        ],
-        'daily_living' => [
-            'The learner will wash and dry hands in the correct order with ___ prompts or fewer.',
-            'The learner will pack their own bag at dismissal on ___ of 5 days.',
-            'The learner will buy a snack at the canteen and count their change with ___ help.',
-        ],
-        'motor' => [
-            'The learner will hold a pencil with a tripod grasp for ___ minutes.',
-            'The learner will cut along a straight line within ___ cm of the line.',
-            'The learner will catch a ball thrown from ___ meters in ___ of 5 tries.',
-        ],
-        'transition' => [
-            'The learner will finish a ___-step work task using a picture checklist.',
-            'The learner will say their name, address and a parent\'s phone number when asked.',
-            'The learner will sort items by color or kind for ___ minutes with ___ reminders.',
-        ],
-    ];
-
     public const SUPPORT_CATEGORIES = [
         'presentation' => 'How lessons are presented',
         'response' => 'How the learner responds',
@@ -161,7 +113,7 @@ final class Catalog
         return [
             'assessmentStatuses' => $pairs(self::ASSESSMENT_STATUSES),
             'goalAreas' => $pairs(self::GOAL_AREAS),
-            'goalStarters' => self::GOAL_STARTERS,
+            'goalBank' => GoalBank::all(),
             'supportCategories' => $pairs(self::SUPPORT_CATEGORIES),
             'supportOptions' => self::SUPPORT_OPTIONS,
             'teamRoles' => self::TEAM_ROLES,

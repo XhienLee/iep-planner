@@ -101,6 +101,17 @@ final class Validator
         return $this;
     }
 
+    public function noBlanks(string ...$fields): self
+    {
+        foreach ($fields as $field) {
+            if (!isset($this->errors[$field]) && str_contains((string) ($this->clean[$field] ?? ''), '___')) {
+                $this->errors[$field] = 'Fill in each ___ first.';
+            }
+        }
+
+        return $this;
+    }
+
     public function fails(): bool
     {
         return $this->errors !== [];

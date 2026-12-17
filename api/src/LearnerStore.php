@@ -58,6 +58,7 @@ final class LearnerStore
             ->text('baseline', 600, false, 'Baseline')
             ->text('criteria', 200, false, 'Criteria for success')
             ->text('method', 200, false, 'How progress is measured')
+            ->noBlanks('statement', 'baseline', 'criteria', 'method')
             ->validated();
     }
 
@@ -65,6 +66,7 @@ final class LearnerStore
     {
         return (new Validator($input))
             ->text('description', 400, true, 'Step')
+            ->noBlanks('description')
             ->date('target_date', false, 'Target date')
             ->boolean('done')
             ->validated();

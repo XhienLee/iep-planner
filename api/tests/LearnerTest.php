@@ -209,6 +209,8 @@ final class LearnerTest extends ApiTestCase
 
         self::assertNotEmpty($catalog['goalAreas']);
         self::assertNotEmpty($catalog['supportOptions']['presentation']);
+        self::assertNotEmpty($catalog['goalBank']);
+        self::assertSame(['id', 'area', 'skill', 'statement', 'baseline', 'criteria', 'method', 'steps'], array_keys($catalog['goalBank'][0]));
         self::assertCount(5, $catalog['ratings']);
     }
 

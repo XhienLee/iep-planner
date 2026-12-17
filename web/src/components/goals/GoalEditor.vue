@@ -1,7 +1,8 @@
 <script setup>
-import { computed, reactive, ref } from 'vue'
+import { computed, nextTick, reactive, ref } from 'vue'
 import { Plus, X } from '@lucide/vue'
 import FormField from '../FormField.vue'
+import GoalBankPicker from './GoalBankPicker.vue'
 import { catalog } from '../../lib/catalog.js'
 
 const props = defineProps({
@@ -23,18 +24,35 @@ const form = reactive({
 const steps = ref(isNew.value ? [{ description: '', target_date: '' }, { description: '', target_date: '' }] : [])
 
 const areaOptions = computed(() => catalog.value?.goalAreas ?? [])
-const starters = computed(() => catalog.value?.goalStarters?.[form.area] ?? [])
-const statementBox = ref(null)
+const bank = computed(() => catalog.value?.goalBank ?? [])
+const bankOpen = ref(isNew.value)
 
-function useStarter(text) {
-  form.statement = text
-  requestAnimationFrame(() => {
-    const box = statementBox.value?.querySelector('textarea')
+const TEXT_FIELDS = ['statement', 'baseline', 'criteria', 'method']
+const boxes = reactive({}) // field name -> wrapper element, to find its input
+const setBox = (name) => (el) => { boxes[name] = el }
+
+function focusFirstBlank() {
+  for (const name of TEXT_FIELDS) {
+    const at = form[name].indexOf('___')
+    if (at < 0) continue
+    const box = boxes[name]?.querySelector('textarea, input')
     if (!box) return
-    const at = text.indexOf('___')
     box.focus()
-    if (at >= 0) box.setSelectionRange(at, at + 3)
-  })
+    box.setSelectionRange(at, at + 3)
+    return
+  }
+  boxes.statement?.querySelector('textarea')?.focus()
+}
+
+async function useBankGoal(goal) {
+  const written = TEXT_FIELDS.some((name) => form[name].trim() !== '')
+  if (written && !window.confirm('Replace what you wrote with this goal from the bank?')) return
+  form.area = goal.area
+  for (const name of TEXT_FIELDS) form[name] = goal[name]
+  if (isNew.value) steps.value = goal.steps.map((description) => ({ description, target_date: '' }))
+  bankOpen.value = false
+  await nextTick()
+  focusFirstBlank()
 }
 
 function addStep() {
@@ -51,7 +69,10 @@ function submit() {
   emit('save', payload)
 }
 
-const hasBlank = computed(() => form.statement.includes('___'))
+const BLANK = 'Fill in each ___ before you save.'
+const blankIn = (name) => (form[name].includes('___') ? BLANK : '')
+const stepHasBlank = (i) => steps.value[i]?.description.includes('___')
+const hasBlank = computed(() => TEXT_FIELDS.some((name) => form[name].includes('___')) || steps.value.some((s) => s.description.includes('___')))
 </script>
 
 <template>
@@ -62,16 +83,12 @@ const hasBlank = computed(() => form.statement.includes('___'))
       <FormField v-model="form.area" as="select" label="Area" name="area" :options="areaOptions" :error="errors.area" />
     </div>
 
-    <div v-if="starters.length" class="starters">
-      <p id="starters-label" class="label">Start from a goal that fits this area</p>
-      <ul aria-labelledby="starters-label">
-        <li v-for="text in starters" :key="text">
-          <button type="button" class="starter" @click="useStarter(text)">{{ text }}</button>
-        </li>
-      </ul>
-    </div>
+    <details v-if="bank.length" class="bank-wrap" :open="bankOpen" @toggle="bankOpen = $event.target.open">
+      <summary>{{ bankOpen ? 'Hide the goal bank' : 'Start from the goal bank' }}</summary>
+      <GoalBankPicker :goals="bank" :areas="areaOptions" :area="form.area" @pick="useBankGoal" />
+    </details>
 
-    <div ref="statementBox">
+    <div :ref="setBox('statement')">
       <FormField
         v-model="form.statement"
         as="textarea"
@@ -80,41 +97,47 @@ const hasBlank = computed(() => form.statement.includes('___'))
         name="statement"
         required
         hint="Say what the learner will do, how well, and how you will know. Fill each ___ with a number."
-        :error="errors.statement || (hasBlank ? 'Fill in each ___ before you save.' : '')"
+        :error="errors.statement || blankIn('statement')"
         :maxlength="600"
       />
     </div>
 
     <div class="form-grid">
+      <div :ref="setBox('baseline')">
+        <FormField
+          v-model="form.baseline"
+          as="textarea"
+          :rows="2"
+          label="Where they are now"
+          name="baseline"
+          hint="The starting point, like 8 of 20 words in July."
+          :error="errors.baseline || blankIn('baseline')"
+          :maxlength="600"
+        />
+      </div>
+      <div :ref="setBox('criteria')">
+        <FormField
+          v-model="form.criteria"
+          as="textarea"
+          :rows="2"
+          label="Counts as met when"
+          name="criteria"
+          hint="For example: 16 of 20 words on 3 tries in a row."
+          :error="errors.criteria || blankIn('criteria')"
+          :maxlength="200"
+        />
+      </div>
+    </div>
+    <div :ref="setBox('method')">
       <FormField
-        v-model="form.baseline"
-        as="textarea"
-        :rows="2"
-        label="Where they are now"
-        name="baseline"
-        hint="The starting point, like 8 of 20 words in July."
-        :error="errors.baseline"
-        :maxlength="600"
-      />
-      <FormField
-        v-model="form.criteria"
-        as="textarea"
-        :rows="2"
-        label="Counts as met when"
-        name="criteria"
-        hint="For example: 16 of 20 words on 3 tries in a row."
-        :error="errors.criteria"
+        v-model="form.method"
+        label="How you will check"
+        name="method"
+        hint="Work samples, a checklist, observation, a short quiz."
+        :error="errors.method || blankIn('method')"
         :maxlength="200"
       />
     </div>
-    <FormField
-      v-model="form.method"
-      label="How you will check"
-      name="method"
-      hint="Work samples, a checklist, observation, a short quiz."
-      :error="errors.method"
-      :maxlength="200"
-    />
 
     <fieldset v-if="isNew" class="steps">
       <legend>Steps toward the goal</legend>
@@ -123,7 +146,14 @@ const hasBlank = computed(() => form.statement.includes('___'))
         <li v-for="(step, i) in steps" :key="i" class="step-row">
           <span class="num" aria-hidden="true">{{ i + 1 }}</span>
           <label class="visually-hidden" :for="`step-${i}`">Step {{ i + 1 }}</label>
-          <input :id="`step-${i}`" v-model="step.description" class="input" maxlength="400" placeholder="What the learner will do first" />
+          <input
+            :id="`step-${i}`"
+            v-model="step.description"
+            class="input"
+            maxlength="400"
+            placeholder="What the learner will do first"
+            :aria-invalid="stepHasBlank(i) ? 'true' : undefined"
+          />
           <label class="visually-hidden" :for="`step-date-${i}`">Target date for step {{ i + 1 }}</label>
           <input :id="`step-date-${i}`" v-model="step.target_date" class="input date" type="date" />
           <button
@@ -136,6 +166,7 @@ const hasBlank = computed(() => form.statement.includes('___'))
           </button>
         </li>
       </ol>
+      <p v-if="steps.some((s) => s.description.includes('___'))" class="form-error small">{{ BLANK }}</p>
       <button v-if="steps.length < 10" type="button" class="btn btn-quiet btn-small" @click="addStep">
         <Plus :size="16" aria-hidden="true" /> Add a step
       </button>
@@ -161,22 +192,16 @@ const hasBlank = computed(() => form.statement.includes('___'))
   border-radius: var(--radius-lg);
 }
 h3 { font-size: var(--text-lg); }
-.label { font-weight: 600; font-size: var(--text-sm); margin-bottom: var(--s2); }
-.starters ul { display: grid; gap: var(--s2); list-style: none; padding: 0; margin: 0; }
-.starter {
-  width: 100%;
-  text-align: left;
-  font: inherit;
-  font-size: var(--text-sm);
-  color: var(--ink-2);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: var(--s2) var(--s3);
+.bank-wrap { display: grid; gap: var(--s3); }
+.bank-wrap > summary {
+  justify-self: start;
   cursor: pointer;
-  transition: border-color var(--fast) var(--ease), color var(--fast) var(--ease);
+  font-weight: 600;
+  color: var(--accent-ink);
+  padding: var(--s1) 0;
 }
-.starter:hover { border-color: var(--accent); color: var(--ink); }
+.bank-wrap > summary:hover { color: var(--accent-hover); }
+.bank-wrap[open] > summary { margin-bottom: var(--s3); }
 .steps { border: 0; padding: 0; margin: 0; display: grid; gap: var(--s2); }
 .steps legend { font-weight: 600; padding: 0; }
 .steps ol { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s2); }

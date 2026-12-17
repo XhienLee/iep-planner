@@ -19,7 +19,7 @@ The demo learner Paolo Reyes is made up. His printed IEP is in [docs/sample-iep.
 
 1. **Learner information** - name, grade and section, school year, the learner's needs, and whether those needs were assessed by a professional, observed by the teacher, or are being assessed now.
 2. **Present levels** - strengths and interests, academic and functional performance, and input from the family.
-3. **Annual goals and steps** - pick a goal area and start from a ready-made goal with blanks for the numbers. Each goal has a baseline, criteria for success, how it is checked, and short-term objectives you can tick off.
+3. **Annual goals and steps** - start from the **goal bank**, 48 ready-made goals in nine areas (reading, writing, math, communication, social and emotional, behavior, daily living and self-help, motor skills, and pre-vocational skills). Each one comes with a baseline line, when it counts as met, how to check it and three steps. Pick one, fill each ___ with the learner's numbers and change any words. The app won't save a goal while a ___ is left. Each goal has short-term objectives you can tick off.
 4. **Accommodations, modifications and services** - checklists grouped by how lessons are presented, how the learner responds, setting, timing, modifications and services, with your own additions and short notes.
 5. **Progress monitoring** - log a check for a goal in a few seconds (date, a rating from "Not yet" to "Achieved", and a note). A line chart shows the term at a glance.
 6. **IEP team** - roles and names. Signature and date lines print blank so the team signs on paper.
@@ -37,7 +37,7 @@ Each teacher signs in and sees only the learners they added. The demo account ho
 ```
 api/
   public/        front controller, built frontend goes here
-  src/           App (routes), Auth, LearnerStore, Validator, Catalog, Pdf/
+  src/           App (routes), Auth, LearnerStore, Validator, Catalog, GoalBank, Pdf/
   database/      schema.sql
   bin/           migrate.php, seed.php
   tests/         PHPUnit tests
@@ -82,7 +82,7 @@ cd api && composer test       # PHPUnit
 cd web && npm test            # Vitest
 ```
 
-The API tests cover sign-in, CSRF, login throttling, validation, goals with steps and progress, supports and the team, the PDF (including that names and notes are escaped before they reach the PDF), and privacy between teachers. The frontend tests cover the API client, date and name helpers, the progress chart, the rating picker, and the goals, supports, progress and team parts of the learner page. GitHub Actions runs both, and builds the frontend, on every push and pull request.
+The API tests cover sign-in, CSRF, login throttling, validation, the goal bank, goals with steps and progress, supports and the team, the PDF (including that names and notes are escaped before they reach the PDF), and privacy between teachers. The frontend tests cover the API client, date and name helpers, the progress chart, the rating picker, the goal bank, and the goals, supports, progress and team parts of the learner page. GitHub Actions runs both, and builds the frontend, on every push and pull request.
 
 ### Deploying on Apache
 

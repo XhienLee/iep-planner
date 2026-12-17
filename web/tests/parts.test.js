@@ -33,8 +33,24 @@ beforeEach(() => {
   put.mockReset()
   post.mockReset()
   catalog.value = {
-    goalAreas: [{ value: 'reading', label: 'Reading and literacy' }],
-    goalStarters: { reading: ['The learner will read ___ words.'] },
+    goalAreas: [
+      { value: 'reading', label: 'Reading and literacy' },
+      { value: 'math', label: 'Mathematics' },
+    ],
+    goalBank: [
+      {
+        id: 'reading-1', area: 'reading', skill: 'Sight words',
+        statement: 'The learner will read ___ sight words.', baseline: 'Reads ___ sight words.',
+        criteria: '___ words on 3 checks.', method: 'Flash cards',
+        steps: ['Reads 10 words.', 'Reads 25 words.', 'Finds the words in a story.'],
+      },
+      {
+        id: 'math-1', area: 'math', skill: 'Money',
+        statement: 'The learner will pay for an item with the right coins in ___ of 5 trials.', baseline: 'Names 3 coins.',
+        criteria: 'Right amount in 4 of 5 role plays.', method: 'Play store',
+        steps: ['Names the coins.', 'Names the bills.', 'Pays the price.'],
+      },
+    ],
     supportCategories: [{ value: 'presentation', label: 'How lessons are presented' }],
     supportOptions: { presentation: ['Directions read aloud', 'Visual aids and picture cues'] },
     ratings: [0, 1, 2, 3, 4].map((value) => ({ value, label: `Level ${value}` })),
@@ -79,7 +95,7 @@ describe('GoalsPart', () => {
   it('will not save a goal while a ___ blank is left', async () => {
     const { wrapper } = mountPart(GoalsPart, learnerWith())
     await wrapper.find('.empty button').trigger('click')
-    await wrapper.find('.starter').trigger('click')
+    await wrapper.find('button[aria-label="Use the goal: Sight words"]').trigger('click')
     const submit = wrapper.find('form button[type=submit]')
     expect(submit.attributes('disabled')).toBeDefined()
     expect(wrapper.text()).toContain('Fill in each ___')
@@ -98,6 +114,69 @@ describe('GoalsPart', () => {
       statement: 'The learner will read 20 words.',
       objectives: [{ description: 'Read 5 words', target_date: null, done: false }],
     }))
+  })
+})
+
+describe('Goal bank', () => {
+  async function openNewGoal() {
+    const { wrapper } = mountPart(GoalsPart, learnerWith())
+    await wrapper.find('.empty button').trigger('click')
+    return wrapper
+  }
+
+  it('shows the goals for the picked area and searches every area', async () => {
+    const wrapper = await openNewGoal()
+    const bank = wrapper.find('.bank')
+    expect(bank.text()).toContain('1 goals for Reading and literacy')
+    expect(bank.findAll('.item')).toHaveLength(1)
+
+    await bank.find('input[type=search]').setValue('coins')
+    expect(bank.findAll('.item')).toHaveLength(1)
+    expect(bank.find('.item').text()).toContain('Money')
+    expect(bank.find('.item').text()).toContain('Mathematics')
+
+    await bank.find('input[type=search]').setValue('astronomy')
+    expect(bank.text()).toContain('No goal in the bank matches')
+  })
+
+  it('fills the whole goal and its steps, then saves once each blank is filled', async () => {
+    post.mockResolvedValue({ learner: learnerWith() })
+    const wrapper = await openNewGoal()
+    await wrapper.find('.bank input[type=search]').setValue('coins')
+    await wrapper.find('button[aria-label="Use the goal: Money"]').trigger('click')
+
+    expect(wrapper.find('select[name=area]').element.value).toBe('math')
+    expect(wrapper.find('textarea[name=baseline]').element.value).toBe('Names 3 coins.')
+    expect(wrapper.find('input[name=method]').element.value).toBe('Play store')
+    expect(wrapper.find('#step-2').element.value).toBe('Pays the price.')
+    expect(wrapper.find('form button[type=submit]').attributes('disabled')).toBeDefined()
+
+    await wrapper.find('textarea[name=statement]').setValue('The learner will pay for an item with the right coins in 4 of 5 trials.')
+    await wrapper.find('#step-1').setValue('Names the 20 and 50 peso bills.')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(post).toHaveBeenCalledWith('/api/learners/7/goals', expect.objectContaining({
+      area: 'math',
+      criteria: 'Right amount in 4 of 5 role plays.',
+      objectives: [
+        { description: 'Names the coins.', target_date: null, done: false },
+        { description: 'Names the 20 and 50 peso bills.', target_date: null, done: false },
+        { description: 'Pays the price.', target_date: null, done: false },
+      ],
+    }))
+  })
+
+  it('asks before replacing words the teacher already wrote', async () => {
+    const wrapper = await openNewGoal()
+    await wrapper.find('textarea[name=statement]').setValue('My own goal.')
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+
+    await wrapper.find('button[aria-label="Use the goal: Sight words"]').trigger('click')
+
+    expect(confirm).toHaveBeenCalled()
+    expect(wrapper.find('textarea[name=statement]').element.value).toBe('My own goal.')
+    confirm.mockRestore()
   })
 })
 

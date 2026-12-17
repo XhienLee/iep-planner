@@ -150,9 +150,9 @@ a:hover { text-decoration-thickness: 2px; }
 .btn-primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
-.btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: #fff; }
+.btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
 .btn-primary:active { background: var(--accent-ink); }
 .btn-primary:disabled { background: var(--accent); border-color: var(--accent); }
 
