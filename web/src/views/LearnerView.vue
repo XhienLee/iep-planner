@@ -3,6 +3,7 @@ import { computed, provide, ref, shallowRef, watch } from 'vue'
 import { RouterLink, RouterView, useRouter } from 'vue-router'
 import { ArrowLeft, Check, Printer, Trash2 } from '@lucide/vue'
 import { api } from '../lib/api.js'
+import { applyOutbox, offline } from '../lib/offline.js'
 import { loadCatalog, catalog, labelFor } from '../lib/catalog.js'
 import { LEARNER_KEY } from '../lib/learner.js'
 import { fullName } from '../lib/format.js'
@@ -26,12 +27,21 @@ async function load() {
   learner.value = null
   try {
     const [data] = await Promise.all([api.get(`/api/learners/${props.id}`), loadCatalog()])
-    learner.value = data.learner
+    learner.value = applyOutbox(data.learner)
   } catch (e) {
     error.value = e.status === 404 ? 'not-found' : e.message
   }
 }
 watch(() => props.id, load, { immediate: true })
+
+watch(() => offline.syncedAt, async () => {
+  if (!learner.value) return
+  try {
+    const data = await api.get(`/api/learners/${props.id}`)
+    learner.value = applyOutbox(data.learner)
+  } catch {
+  }
+})
 
 const done = computed(() => {
   const l = learner.value

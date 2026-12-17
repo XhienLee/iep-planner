@@ -12,6 +12,20 @@ if (str_starts_with($path, '/api/') || $path === '/api') {
 
 $file = realpath(__DIR__ . $path);
 if ($path !== '/' && $file !== false && str_starts_with($file, __DIR__) && is_file($file)) {
+    if (str_ends_with($file, '.webmanifest')) {
+        header('Content-Type: application/manifest+json');
+        readfile($file);
+
+        return true;
+    }
+    if (str_ends_with($file, 'sw.js')) {
+        header('Content-Type: text/javascript; charset=utf-8');
+        header('Cache-Control: no-cache');
+        readfile($file);
+
+        return true;
+    }
+
     return false;
 }
 

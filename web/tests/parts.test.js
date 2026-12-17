@@ -17,6 +17,7 @@ const { default: GoalsPart } = await import('../src/views/parts/GoalsPart.vue')
 const { default: ProgressPart } = await import('../src/views/parts/ProgressPart.vue')
 const { default: TeamPart } = await import('../src/views/parts/TeamPart.vue')
 const { ApiError } = await import('../src/lib/api.js')
+const { session } = await import('../src/lib/session.js')
 
 function learnerWith(extra = {}) {
   return { id: 7, first_name: 'Sample', last_name: 'Learner', goals: [], supports: [], team: [], ...extra }
@@ -207,6 +208,25 @@ describe('ProgressPart', () => {
     await flushPromises()
 
     expect(wrapper.find('[role=alert]').text()).toBe("Date can't be in the future.")
+  })
+
+  it('keeps a check on the device when there is no connection', async () => {
+    session.teacher = { id: 1 }
+    localStorage.clear()
+    post.mockRejectedValue(new ApiError(0, "Can't reach the server."))
+    const { wrapper, setLearner } = mountPart(ProgressPart, learnerWith({ goals: [goal] }))
+
+    await wrapper.findAll('input[type=radio]')[3].setValue(true)
+    await wrapper.find('form.add').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.find('form.add .form-error').exists()).toBe(false)
+    const shown = setLearner.mock.calls.at(-1)[0].goals[0].progress
+    expect(shown).toHaveLength(1)
+    expect(shown[0]).toMatchObject({ rating: 3, pending: true })
+    expect(wrapper.text()).toContain('Waiting to sync')
+    session.teacher = null
+    localStorage.clear()
   })
 
   it('points to the goals page when there are no goals', () => {

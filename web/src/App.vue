@@ -1,12 +1,18 @@
 <script setup>
+import { watch } from 'vue'
 import { RouterView } from 'vue-router'
 import AppHeader from './components/AppHeader.vue'
+import OfflineBar from './components/OfflineBar.vue'
 import { session } from './lib/session.js'
+import { teacherChanged } from './lib/offline.js'
+
+watch(() => session.teacher?.id, (id) => { if (id) teacherChanged() }, { immediate: true })
 </script>
 
 <template>
   <a class="skip-link" href="#main">Skip to content</a>
   <AppHeader v-if="session.teacher" />
+  <OfflineBar v-if="session.teacher" />
   <main id="main" tabindex="-1">
     <RouterView />
   </main>

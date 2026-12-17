@@ -8,6 +8,7 @@ const props = defineProps({
   savedAt: { type: Number, default: null },
   label: { type: String, default: 'Save' },
   message: { type: String, default: '' },
+  offline: { type: Boolean, default: false },
 })
 defineEmits(['reset'])
 
@@ -32,7 +33,8 @@ onBeforeUnmount(() => clearTimeout(timer))
       </button>
       <button v-if="dirty && !saving" class="btn btn-quiet" type="button" @click="$emit('reset')">Undo changes</button>
       <span class="status" aria-live="polite">
-        <span v-if="showSaved && !dirty" class="saved-note"><Check :size="16" aria-hidden="true" /> Saved</span>
+        <span v-if="showSaved && !dirty && offline" class="saved-note"><Check :size="16" aria-hidden="true" /> Saved on this device. It syncs when you're back online.</span>
+        <span v-else-if="showSaved && !dirty" class="saved-note"><Check :size="16" aria-hidden="true" /> Saved</span>
         <span v-else-if="dirty" class="muted small">Not saved yet</span>
       </span>
     </div>

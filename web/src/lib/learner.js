@@ -1,6 +1,7 @@
 import { computed, inject, reactive, ref, watch } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import { api, ApiError } from './api.js'
+import { applyOutbox, isOffline, queueProfile } from './offline.js'
 
 export const LEARNER_KEY = Symbol('learner')
 
@@ -36,6 +37,7 @@ export function useProfileForm(fields) {
   const message = ref('')
   const saving = ref(false)
   const savedAt = ref(null)
+  const savedOffline = ref(false)
 
   function reset() {
     for (const f of fields) form[f] = learner.value?.[f] ?? ''
@@ -48,14 +50,21 @@ export function useProfileForm(fields) {
     saving.value = true
     errors.value = {}
     message.value = ''
+    savedOffline.value = false
+    const payload = profilePayload({ ...learner.value, ...form })
     try {
-      const payload = profilePayload({ ...learner.value, ...form })
       const data = await api.put(`/api/learners/${learner.value.id}`, payload)
-      setLearner(data.learner)
+      setLearner(applyOutbox(data.learner))
       reset()
       savedAt.value = Date.now()
     } catch (e) {
-      if (e instanceof ApiError && Object.keys(e.fields).length) {
+      if (isOffline(e)) {
+        queueProfile(learner.value, payload)
+        setLearner(applyOutbox(learner.value))
+        reset()
+        savedAt.value = Date.now()
+        savedOffline.value = true
+      } else if (e instanceof ApiError && Object.keys(e.fields).length) {
         errors.value = e.fields
         message.value = 'Some fields need fixing. Look for the notes in red.'
       } else {
@@ -68,7 +77,7 @@ export function useProfileForm(fields) {
 
   useLeaveGuard(dirty)
 
-  return { form, errors, message, saving, savedAt, dirty, save, reset }
+  return { form, errors, message, saving, savedAt, savedOffline, dirty, save, reset }
 }
 
 export function useLeaveGuard(dirty) {

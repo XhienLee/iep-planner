@@ -3,7 +3,7 @@ import FormField from '../../components/FormField.vue'
 import SaveBar from '../../components/SaveBar.vue'
 import { useProfileForm } from '../../lib/learner.js'
 
-const { form, errors, message, saving, savedAt, dirty, save, reset } = useProfileForm([
+const { form, errors, message, saving, savedAt, savedOffline, dirty, save, reset } = useProfileForm([
   'strengths', 'present_academic', 'present_functional', 'family_input',
 ])
 </script>
@@ -55,7 +55,7 @@ const { form, errors, message, saving, savedAt, dirty, save, reset } = useProfil
         :maxlength="2000"
       />
     </div>
-    <SaveBar :saving="saving" :dirty="dirty" :saved-at="savedAt" :message="message" @reset="reset" />
+    <SaveBar :saving="saving" :dirty="dirty" :saved-at="savedAt" :offline="savedOffline" :message="message" @reset="reset" />
   </form>
 </template>
 

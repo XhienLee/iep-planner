@@ -108,26 +108,47 @@ final class LearnerStore
     {
         $now = gmdate('c');
         $cols = self::LEARNER_FIELDS;
-        $sql = 'INSERT INTO learners (teacher_id, ' . implode(', ', $cols) . ', is_sample, created_at, updated_at) VALUES (?, '
-            . implode(', ', array_fill(0, count($cols), '?')) . ', ?, ?, ?)';
+        $sql = 'INSERT INTO learners (teacher_id, ' . implode(', ', $cols) . ', is_sample, created_at, updated_at, profile_updated_at) VALUES (?, '
+            . implode(', ', array_fill(0, count($cols), '?')) . ', ?, ?, ?, ?)';
         $values = [$teacherId];
         foreach ($cols as $col) {
             $values[] = $data[$col] ?? null;
         }
-        array_push($values, $isSample ? 1 : 0, $now, $now);
+        array_push($values, $isSample ? 1 : 0, $now, $now, $now);
         $this->pdo->prepare($sql)->execute($values);
 
         return (int) $this->pdo->lastInsertId();
     }
 
-    public function updateLearner(int $teacherId, int $learnerId, array $data): void
+    public function updateLearner(int $teacherId, int $learnerId, array $data, ?string $editedAt = null): void
     {
-        $this->requireLearner($teacherId, $learnerId);
+        $current = $this->requireLearner($teacherId, $learnerId);
+
+        // An edit made offline carries the time it was made. If the profile changed
+        if ($editedAt !== null) {
+            $serverTime = strtotime((string) ($current['profile_updated_at'] ?? $current['updated_at']));
+            if ($serverTime !== false && $serverTime > strtotime($editedAt)) {
+                throw new HttpError(409, 'This profile was changed after your offline edit, so the newer change was kept.');
+            }
+        }
+
         $sets = implode(', ', array_map(static fn ($c) => $c . ' = ?', self::LEARNER_FIELDS));
         $values = array_map(static fn ($c) => $data[$c] ?? null, self::LEARNER_FIELDS);
-        $values[] = gmdate('c');
-        $values[] = $learnerId;
-        $this->pdo->prepare('UPDATE learners SET ' . $sets . ', updated_at = ? WHERE id = ?')->execute($values);
+        $now = gmdate('c');
+        array_push($values, $now, $now, $learnerId);
+        $this->pdo->prepare('UPDATE learners SET ' . $sets . ', updated_at = ?, profile_updated_at = ? WHERE id = ?')->execute($values);
+    }
+
+    public static function editedAt(array $body): ?string
+    {
+        $value = $body['edited_at'] ?? null;
+        if ($value === null || $value === '') {
+            return null;
+        }
+        if (!is_string($value) || strlen($value) > 40 || strtotime($value) === false) {
+            throw HttpError::invalid(['edited_at' => 'The time of the offline edit could not be read.']);
+        }
+        return gmdate('c', min(strtotime($value), time()));
     }
 
     public function deleteLearner(int $teacherId, int $learnerId): void
@@ -369,7 +390,7 @@ final class LearnerStore
     private function requireLearner(int $teacherId, int $learnerId): array
     {
         $row = $this->fetchOne(
-            'SELECT id, ' . implode(', ', self::LEARNER_FIELDS) . ', is_sample, created_at, updated_at
+            'SELECT id, ' . implode(', ', self::LEARNER_FIELDS) . ', is_sample, created_at, updated_at, profile_updated_at
                FROM learners WHERE id = ? AND teacher_id = ?',
             [$learnerId, $teacherId]
         );

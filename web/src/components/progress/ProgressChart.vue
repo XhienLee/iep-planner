@@ -27,7 +27,7 @@ const innerW = computed(() => W.value - pad.left - pad.right)
 const innerH = H - pad.top - pad.bottom
 
 const sorted = computed(() =>
-  [...props.entries].sort((a, b) => a.entry_date.localeCompare(b.entry_date) || a.id - b.id),
+  [...props.entries].sort((a, b) => a.entry_date.localeCompare(b.entry_date) || (a.pending ? Infinity : a.id) - (b.pending ? Infinity : b.id)),
 )
 
 const domain = computed(() => {

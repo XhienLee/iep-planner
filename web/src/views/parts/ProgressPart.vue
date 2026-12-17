@@ -9,6 +9,7 @@ import { api, ApiError } from '../../lib/api.js'
 import { catalog, labelFor } from '../../lib/catalog.js'
 import { formatDate, todayIso } from '../../lib/format.js'
 import { useLearner } from '../../lib/learner.js'
+import { applyOutbox, dropQueuedProgress, isOffline, queueProgress } from '../../lib/offline.js'
 
 const { learner, setLearner } = useLearner()
 const goals = computed(() => learner.value?.goals ?? [])
@@ -22,8 +23,10 @@ watch(goals, (list) => {
   for (const g of list) drafts[g.id] ??= { entry_date: todayIso(), rating: null, note: '' }
 }, { immediate: true })
 
+const order = (entry) => (entry.pending ? Infinity : entry.id)
+
 function newestFirst(entries) {
-  return [...entries].sort((a, b) => b.entry_date.localeCompare(a.entry_date) || b.id - a.id)
+  return [...entries].sort((a, b) => b.entry_date.localeCompare(a.entry_date) || order(b) - order(a))
 }
 
 async function add(goal) {
@@ -32,9 +35,15 @@ async function add(goal) {
   errors[goal.id] = ''
   try {
     const data = await api.post(`/api/goals/${goal.id}/progress`, d)
-    setLearner(data.learner)
+    setLearner(applyOutbox(data.learner))
     drafts[goal.id] = { entry_date: d.entry_date, rating: null, note: '' }
   } catch (e) {
+    if (isOffline(e)) {
+      queueProgress(learner.value, goal, d)
+      setLearner(applyOutbox(learner.value))
+      drafts[goal.id] = { entry_date: d.entry_date, rating: null, note: '' }
+      return
+    }
     errors[goal.id] = e instanceof ApiError && Object.keys(e.fields).length ? Object.values(e.fields)[0] : e.message
   } finally {
     busy.value = null
@@ -43,6 +52,14 @@ async function add(goal) {
 
 async function remove(goal, entry) {
   if (!window.confirm(`Delete the check from ${formatDate(entry.entry_date)}?`)) return
+  if (entry.pending) {
+    dropQueuedProgress(entry.id)
+    setLearner({
+      ...learner.value,
+      goals: learner.value.goals.map((g) => (g.id === goal.id ? { ...g, progress: g.progress.filter((p) => p.id !== entry.id) } : g)),
+    })
+    return
+  }
   busy.value = goal.id
   errors[goal.id] = ''
   try {
@@ -119,7 +136,10 @@ const today = todayIso()
             <tr v-for="entry in newestFirst(goal.progress)" :key="entry.id">
               <td class="tnum nowrap">{{ formatDate(entry.entry_date) }}</td>
               <td class="nowrap">{{ labelFor(ratings, entry.rating) }}</td>
-              <td>{{ entry.note || '-' }}</td>
+              <td>
+                {{ entry.note || '-' }}
+                <span v-if="entry.pending" class="pending">Waiting to sync</span>
+              </td>
               <td>
                 <button
                   class="btn btn-icon btn-quiet"
@@ -155,6 +175,7 @@ th { text-align: left; font-weight: 600; color: var(--ink-3); padding: var(--s2)
 td { padding: var(--s2); border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink-2); }
 td:last-child { width: 1%; padding: 0; vertical-align: middle; }
 .nowrap { white-space: nowrap; }
+.pending { display: inline-block; margin-left: var(--s2); padding: 0 var(--s2); border-radius: 999px; background: var(--warn-soft); color: var(--warn); font-size: var(--text-xs); font-weight: 600; }
 @media (max-width: 40rem) {
   .add-row { grid-template-columns: 1fr; }
 }

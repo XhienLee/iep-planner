@@ -19,6 +19,14 @@ const partComponents = {
   'learner-team': () => import('./views/parts/TeamPart.vue'),
 }
 
+export const pageLoaders = [
+  ...Object.values(partComponents),
+  () => import('./views/SignInView.vue'),
+  () => import('./views/LearnersView.vue'),
+  () => import('./views/NewLearnerView.vue'),
+  () => import('./views/LearnerView.vue'),
+]
+
 export const routes = [
   { path: '/', redirect: { name: 'learners' } },
   { path: '/signin', name: 'signin', component: () => import('./views/SignInView.vue'), meta: { guest: true, title: 'Sign in' } },

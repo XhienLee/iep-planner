@@ -35,5 +35,10 @@ final class Database
     {
         $sql = (string) file_get_contents(__DIR__ . '/../database/schema.sql');
         $pdo->exec($sql);
+
+        $columns = array_column($pdo->query('PRAGMA table_info(learners)')->fetchAll(), 'name');
+        if (!in_array('profile_updated_at', $columns, true)) {
+            $pdo->exec('ALTER TABLE learners ADD COLUMN profile_updated_at TEXT');
+        }
     }
 }

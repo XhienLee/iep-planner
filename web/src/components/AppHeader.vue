@@ -1,18 +1,30 @@
 <script setup>
 import { ref } from 'vue'
 import { useRouter, RouterLink } from 'vue-router'
-import { LogOut } from '@lucide/vue'
+import { Download, LogOut } from '@lucide/vue'
 import BrandMark from './BrandMark.vue'
 import { session, signOut } from '../lib/session.js'
+import { offline, clearDeviceData, isOffline } from '../lib/offline.js'
+import { install, promptInstall } from '../lib/install.js'
 
 const router = useRouter()
 const busy = ref(false)
+const problem = ref('')
 
 async function onSignOut() {
+  problem.value = ''
+  if (offline.pending) {
+    const n = offline.pending === 1 ? '1 change' : `${offline.pending} changes`
+    if (!window.confirm(`${n} you made offline haven't synced yet. Signing out removes them from this device. Sign out anyway?`)) return
+  }
   busy.value = true
+  const teacherId = session.teacher.id
   try {
     await signOut()
+    clearDeviceData(teacherId)
     router.push({ name: 'signin' })
+  } catch (e) {
+    problem.value = isOffline(e) ? 'You need a connection to sign out.' : e.message
   } finally {
     busy.value = false
   }
@@ -31,12 +43,17 @@ async function onSignOut() {
           <span class="who-name">{{ session.teacher.name }}</span>
           <span v-if="session.teacher.school" class="who-school">{{ session.teacher.school }}</span>
         </span>
+        <button v-if="install.canInstall" class="btn btn-quiet btn-small" type="button" @click="promptInstall">
+          <Download :size="16" aria-hidden="true" />
+          Install app
+        </button>
         <button class="btn btn-quiet btn-small" type="button" :aria-busy="busy" :disabled="busy" @click="onSignOut">
           <LogOut :size="16" aria-hidden="true" />
           Sign out
         </button>
       </div>
     </div>
+    <p v-if="problem" class="problem form-error" role="alert">{{ problem }}</p>
   </header>
 </template>
 
@@ -84,6 +101,11 @@ async function onSignOut() {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.problem {
+  width: min(100% - 2 * var(--s4), 72rem);
+  margin: 0 auto var(--s2);
+  text-align: right;
 }
 @media (max-width: 30rem) {
   .who-text { display: none; }

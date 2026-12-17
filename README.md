@@ -28,6 +28,16 @@ The **Print IEP** button makes an A4 PDF in a general IEP layout: learner inform
 
 Each teacher signs in and sees only the learners they added. The demo account holds three made-up learners so the app can be shown without real data.
 
+### Install it and use it offline
+
+The planner can be installed like an app. In Chrome or Edge on a computer or Android phone, press **Install app** at the top of the page, or use the install icon in the address bar. On an iPhone or iPad, open it in Safari, tap Share, then **Add to Home Screen**.
+
+Once it has been opened online, it also opens with no connection, showing the learners as they were last seen on that device.
+
+- **Saved on the device while offline:** learner information, present levels and progress checks. A bar at the top says how many changes are waiting, and each waiting check is marked "Waiting to sync".
+- **Needs a connection:** goals, supports, the team, adding or deleting a learner, signing in and out, and printing.
+- **When the connection is back,** the waiting changes are sent by themselves (or press **Sync now**). If a learner's profile was changed on another device after the offline edit, the newer change is kept, and the app says so in a note. Progress checks are always added.
+
 ## Tech
 
 - **API:** plain PHP 8.2+ with PDO and SQLite, no framework. Session sign-in with CSRF protection, login throttling and per-teacher ownership checks. PDF made with [TCPDF](https://tcpdf.org/).
@@ -43,6 +53,7 @@ api/
   tests/         PHPUnit tests
 web/
   src/           Vue app: views, parts of the learner page, components, lib
+  public/        app icons, manifest and the service worker (sw.js) for install and offline use
   tests/         Vitest tests
 ```
 
@@ -68,6 +79,8 @@ Open http://localhost:5173 and choose **Try it with sample learners**, or create
 
 `php bin/seed.php` can be run again at any time. It resets the demo account to the three sample learners (Paolo, Andrea and Jun) with goals, supports, progress checks and a team already filled in. It never touches other teachers' accounts.
 
+The install button and offline use only work in the built app, because the development server doesn't load the service worker. To try them, run `npm run build` in `web`, then open http://127.0.0.1:8000.
+
 To serve everything from PHP alone, build the frontend into `api/public`:
 
 ```bash
@@ -82,7 +95,7 @@ cd api && composer test       # PHPUnit
 cd web && npm test            # Vitest
 ```
 
-The API tests cover sign-in, CSRF, login throttling, validation, the goal bank, goals with steps and progress, supports and the team, the quarterly report and its quarters, the PDF (including that names and notes are escaped before they reach the PDF), and privacy between teachers. The frontend tests cover the API client, date and name helpers, the progress chart, the rating picker, the goal bank, the goals, supports, progress and team parts of the learner page, and the quarterly report form. GitHub Actions runs both, and builds the frontend, on every push and pull request.
+The API tests cover sign-in, CSRF, login throttling, validation, the goal bank, goals with steps and progress, supports and the team, the quarterly report and its quarters, offline edits where the newest edit wins, the PDF (including that names and notes are escaped before they reach the PDF), and privacy between teachers. The frontend tests cover the API client, date and name helpers, the progress chart, the rating picker, the goal bank, the goals, supports, progress and team parts of the learner page, the quarterly report form, and saving and syncing offline changes. GitHub Actions runs both, and builds the frontend, on every push and pull request.
 
 ### Deploying on Apache
 
@@ -107,6 +120,7 @@ An IEP holds sensitive personal information about a child: their disability, hea
 - **Each teacher sees only their own learners.** Every request checks that the learner, goal, step or progress check belongs to the signed-in teacher. Records of other teachers answer as "not found". This is covered by the tests in `api/tests/PrivacyTest.php`.
 - **Before using it for real learners,** run it on a server your school controls, turn on HTTPS and set `IEP_SECURE_COOKIE=true`, set `IEP_DEMO_LOGIN=false`, keep regular backups of the database, and follow your school's data privacy officer's guidance on consent from parents or guardians, who may see the records, and how long to keep them.
 - **Printed IEPs** carry a footer that marks them as confidential, to be shared only with the IEP team.
+- **On the device.** The installed app keeps a copy of the learners the teacher opened, and any changes made offline, in the browser on that device. Signing out removes them, and asks first if some changes have not synced yet. Use it offline only on a device that is yours, with a screen lock. Printed PDFs are never kept.
 
 This is a personal project.
 

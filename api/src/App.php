@@ -103,7 +103,7 @@ final class App
         $r->add('GET', '/api/learners/{id}', fn (Request $req, array $p) => $this->learner($this->auth->requireTeacher(), $p['id']));
         $r->add('PUT', '/api/learners/{id}', function (Request $req, array $p) {
             $teacherId = $this->auth->requireTeacher();
-            $this->store->updateLearner($teacherId, $p['id'], LearnerStore::validateLearner($req->body));
+            $this->store->updateLearner($teacherId, $p['id'], LearnerStore::validateLearner($req->body), LearnerStore::editedAt($req->body));
 
             return $this->learner($teacherId, $p['id']);
         });
