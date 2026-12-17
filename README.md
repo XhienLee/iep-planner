@@ -38,6 +38,10 @@ Once it has been opened online, it also opens with no connection, showing the le
 - **Needs a connection:** goals, supports, the team, adding or deleting a learner, signing in and out, and printing.
 - **When the connection is back,** the waiting changes are sent by themselves (or press **Sync now**). If a learner's profile was changed on another device after the offline edit, the newer change is kept, and the app says so in a note. Progress checks are always added.
 
+### Windows app
+
+There is also a Windows version that runs on one computer with no server to set up. It brings its own PHP and keeps the database in the teacher's own app data folder, so nothing leaves that computer. Download the installer (`IEP-Planner-...-setup.exe`) from the [Releases](https://github.com/XhienLee/iep-planner/releases) page and run it. Windows may warn that the app is from an unknown publisher, because it isn't code-signed. Choose **More info**, then **Run anyway**.
+
 ## Tech
 
 - **API:** plain PHP 8.2+ with PDO and SQLite, no framework. Session sign-in with CSRF protection, login throttling and per-teacher ownership checks. PDF made with [TCPDF](https://tcpdf.org/).
@@ -51,6 +55,7 @@ api/
   database/      schema.sql
   bin/           migrate.php, seed.php
   tests/         PHPUnit tests
+desktop/         Windows app: Electron window that starts the PHP API on this computer
 web/
   src/           Vue app: views, parts of the learner page, components, lib
   public/        app icons, manifest and the service worker (sw.js) for install and offline use
@@ -100,6 +105,20 @@ The API tests cover sign-in, CSRF, login throttling, validation, the goal bank, 
 ### Deploying on Apache
 
 Point the site's document root at `api/public`. The `.htaccess` there sends `/api/...` to `index.php` and every other path to the Vue app. Keep `api/storage` (the SQLite file) outside the document root, which the default layout already does.
+
+### Making a Windows release
+
+The Release workflow in `.github/workflows/release.yml` builds the installer on GitHub's Windows machines. It runs the API, frontend and desktop tests, downloads PHP 8.3 for Windows from php.net (checked against its published checksum), and builds the installer with electron-builder.
+
+To publish a new version, raise `version` in `desktop/package.json` and push it to `main`. The workflow makes the tag (for example `v1.1.0`) and the release with the installer attached. Pushing a tag like `v1.1.0` yourself does the same, as long as it matches the version in `desktop/package.json`. A version that already has a release is skipped.
+
+To try the desktop app from source on any computer with PHP and Node, build the frontend first, then:
+
+```bash
+cd desktop
+npm install
+npm start                     # uses the php on your PATH (or IEP_PHP) and the api folder
+```
 
 ### Settings
 

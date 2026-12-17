@@ -1,0 +1,147 @@
+name: Release (Windows app)
+
+on:
+  push:
+    branches: [main]
+    paths: [desktop/package.json]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Check the version
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+      release: ${{ steps.v.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./desktop/package.json').version")
+          tag="v$version"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" != "$tag" ]]; then
+            echo "::error::The tag $GITHUB_REF_NAME doesn't match desktop/package.json ($version)."
+            exit 1
+          fi
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "Release $tag already exists, nothing to do."
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    name: Build the Windows installer
+    needs: version
+    if: needs.version.outputs.release == 'true'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite, mbstring
+          coverage: none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            desktop/package-lock.json
+
+      - name: Test the API
+        working-directory: api
+        run: |
+          composer install --no-interaction --no-progress
+          vendor/bin/phpunit
+
+      - name: Build the frontend
+        working-directory: web
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+      - name: Copy the API into the app
+        shell: pwsh
+        run: |
+          Push-Location api
+          composer install --no-dev --optimize-autoloader --no-interaction --no-progress
+          Pop-Location
+          $dest = 'desktop/build-resources/api'
+          New-Item -ItemType Directory -Force $dest | Out-Null
+          foreach ($item in 'bin', 'database', 'public', 'src', 'vendor', 'composer.json') {
+            Copy-Item -Recurse "api/$item" $dest
+          }
+
+      - name: Download PHP for Windows
+        shell: pwsh
+        run: |
+          $releases = Invoke-RestMethod 'https://windows.php.net/downloads/releases/releases.json'
+          $build = $releases.'8.3'.'nts-vs16-x64'.zip
+          if (-not $build) { throw 'No PHP 8.3 build listed on windows.php.net.' }
+          $zip = "$env:RUNNER_TEMP/php.zip"
+          Invoke-WebRequest "https://windows.php.net/downloads/releases/$($build.path)" -OutFile $zip
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne $build.sha256.ToLower()) { throw "PHP download checksum does not match." }
+          Expand-Archive $zip -DestinationPath desktop/build-resources/php
+          $ini = Get-Content desktop/build-resources/php/php.ini-production
+          $ini = $ini -replace '^;extension=mbstring', 'extension=mbstring'
+          $ini = $ini -replace '^;extension=pdo_sqlite', 'extension=pdo_sqlite'
+          $ini = $ini -replace '^;extension=sqlite3', 'extension=sqlite3'
+          Set-Content desktop/build-resources/php/php.ini $ini
+          $mods = & ./desktop/build-resources/php/php.exe -c desktop/build-resources/php/php.ini -d extension_dir=desktop/build-resources/php/ext -m
+          foreach ($m in 'mbstring', 'pdo_sqlite') { if ($mods -notcontains $m) { throw "PHP is missing $m." } }
+
+      - name: Test the desktop server
+        working-directory: desktop
+        env:
+          IEP_PHP: ${{ github.workspace }}\desktop\build-resources\php\php.exe
+        run: |
+          npm ci
+          npm test
+
+      - name: Make the installer
+        working-directory: desktop
+        run: npm run dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: desktop/dist/*.exe
+          if-no-files-found: error
+
+  release:
+    name: Publish the release
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-installer
+          path: dist
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          gh release create "$TAG" dist/*.exe \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "IEP Planner $TAG" \
+            --notes "Windows installer for IEP Planner $TAG. Download the .exe below and run it. Windows may warn that the app is from an unknown publisher, because it isn't code-signed: choose More info, then Run anyway."

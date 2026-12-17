@@ -1,0 +1,66 @@
+{
+  "name": "iep-planner-desktop",
+  "productName": "IEP Planner",
+  "version": "1.0.0",
+  "description": "IEP Planner for Windows: the planner with its own PHP server, kept on this computer.",
+  "author": "XhienLee",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/XhienLee/iep-planner.git"
+  },
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/server.test.js",
+    "dist": "electron-builder --win --publish never"
+  },
+  "build": {
+    "appId": "com.xhienlee.iepplanner",
+    "productName": "IEP Planner",
+    "artifactName": "IEP-Planner-${version}-${arch}-setup.${ext}",
+    "files": [
+      "main.js",
+      "server.js",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "build-resources/api",
+        "to": "api"
+      },
+      {
+        "from": "build-resources/php",
+        "to": "php"
+      }
+    ],
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "IEP Planner"
+    },
+    "publish": null
+  },
+  "devDependencies": {
+    "electron": "45.8.1",
+    "electron-builder": "26.18.0"
+  }
+}
