@@ -110,7 +110,7 @@ Point the site's document root at `api/public`. The `.htaccess` there sends `/ap
 
 The Release workflow in `.github/workflows/release.yml` builds the installer on GitHub's Windows machines. It runs the API, frontend and desktop tests, downloads PHP 8.3 for Windows from php.net (checked against its published checksum), and builds the installer with electron-builder.
 
-To publish a new version, raise `version` in `desktop/package.json` and push it to `main`. The workflow makes the tag (for example `v1.1.0`) and the release with the installer attached. Pushing a tag like `v1.1.0` yourself does the same, as long as it matches the version in `desktop/package.json`. A version that already has a release is skipped.
+To publish a new version, raise `version` in `desktop/package.json` and push it to `main`. The workflow makes the tag (for example `v1.1.0`) and the release with the installer attached. Pushing a tag like `v1.1.0` yourself does the same, as long as it matches the version in `desktop/package.json`. Other changes to the desktop app leave a version that already has a release as it is.
 
 To try the desktop app from source on any computer with PHP and Node, build the frontend first, then:
 

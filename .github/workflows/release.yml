@@ -3,7 +3,7 @@ name: Release (Windows app)
 on:
   push:
     branches: [main]
-    paths: [desktop/package.json]
+    paths: ['desktop/**', '.github/workflows/release.yml']
     tags: ['v*']
   workflow_dispatch:
 

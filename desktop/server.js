@@ -54,9 +54,12 @@ async function startServer({ php, apiDir, dataDir, ports }) {
     IEP_ALLOW_REGISTRATION: 'true',
     IEP_DEMO_LOGIN: 'true',
   }
-  const phpArgs = ['-d', 'session.save_path=' + sessions, '-d', 'display_errors=0']
-  const extDir = path.join(path.dirname(php), 'ext')
-  if (fs.existsSync(extDir)) phpArgs.push('-d', 'extension_dir=' + extDir)
+  const phpArgs = []
+  // The bundled PHP keeps its php.ini and extensions next to it. Name both,
+  const phpDir = path.dirname(php)
+  if (fs.existsSync(path.join(phpDir, 'php.ini'))) phpArgs.push('-c', path.join(phpDir, 'php.ini'))
+  if (fs.existsSync(path.join(phpDir, 'ext'))) phpArgs.push('-d', 'extension_dir=' + path.join(phpDir, 'ext'))
+  phpArgs.push('-d', 'session.save_path=' + sessions, '-d', 'display_errors=0', '-d', 'log_errors=1', '-d', 'error_log=')
 
   if (!fs.existsSync(dbFile)) {
     await run(php, [...phpArgs, path.join(apiDir, 'bin', 'seed.php')], env)
@@ -77,9 +80,16 @@ async function startServer({ php, apiDir, dataDir, ports }) {
 
 function run(cmd, args, env) {
   return new Promise((resolve, reject) => {
-    const child = spawn(cmd, args, { env, windowsHide: true, stdio: 'ignore' })
+    const child = spawn(cmd, args, { env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
+    let output = ''
+    const keep = (chunk) => { output = (output + chunk).slice(-2000) }
+    child.stdout.on('data', keep)
+    child.stderr.on('data', keep)
     child.once('error', reject)
-    child.once('exit', (code) => (code === 0 ? resolve() : reject(new Error(`${path.basename(args.at(-1))} failed (code ${code}).`))))
+    child.once('exit', (code) => {
+      if (code === 0) return resolve()
+      reject(new Error(`${path.basename(args.at(-1))} failed (code ${code}). ${output.trim()}`.trim()))
+    })
   })
 }
 
