@@ -10,6 +10,7 @@ class IepDocument extends TCPDF
 {
     public string $learnerName = '';
     public bool $isSample = false;
+    public string $headerTitle = 'IEP';
 
     public function Header(): void
     {
@@ -18,7 +19,7 @@ class IepDocument extends TCPDF
         }
         $this->SetFont('dejavusans', '', 7.5);
         $this->SetTextColor(74, 90, 83);
-        $this->Cell(0, 6, 'IEP  ·  ' . $this->learnerName, 0, 0, 'L');
+        $this->Cell(0, 6, $this->headerTitle . '  ·  ' . $this->learnerName, 0, 0, 'L');
     }
 
     public function Footer(): void

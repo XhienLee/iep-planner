@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router'
 import { Trash2 } from '@lucide/vue'
 import ProgressChart from '../../components/progress/ProgressChart.vue'
 import RatingPicker from '../../components/progress/RatingPicker.vue'
+import QuarterReport from '../../components/progress/QuarterReport.vue'
 import { api, ApiError } from '../../lib/api.js'
 import { catalog, labelFor } from '../../lib/catalog.js'
 import { formatDate, todayIso } from '../../lib/format.js'
@@ -135,12 +136,15 @@ const today = todayIso()
         </table>
       </details>
     </section>
+
+    <QuarterReport v-if="goals.length" :learner-id="learner.id" />
   </div>
 </template>
 
 <style scoped>
 .goal { display: grid; gap: var(--s4); padding: var(--s6) 0; border-top: 1px solid var(--line); }
 .goal:first-of-type { border-top: 0; padding-top: 0; }
+.report { margin-top: var(--s6); }
 .none { padding: var(--s4); background: var(--ground); border-radius: var(--radius); }
 .add { display: grid; gap: var(--s3); padding: var(--s4); background: var(--ground); border-radius: var(--radius-lg); }
 .add-row { display: grid; grid-template-columns: 11rem 1fr auto; gap: var(--s3); align-items: end; }

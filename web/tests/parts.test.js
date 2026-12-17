@@ -242,3 +242,28 @@ describe('TeamPart', () => {
     expect(wrapper.text()).toContain('Role is required.')
   })
 })
+
+describe('QuarterReport', () => {
+  it('prefills the quarter dates and builds the print link', async () => {
+    const { api } = await import('../src/lib/api.js')
+    api.get.mockResolvedValue({ quarters: [
+      { quarter: 1, from: '2026-07-01', to: '2026-09-07' },
+      { quarter: 2, from: '2026-09-08', to: '2026-11-14' },
+      { quarter: 3, from: '2026-11-15', to: '2027-01-21' },
+      { quarter: 4, from: '2027-01-22', to: '2027-03-31' },
+    ] })
+    const { default: QuarterReport } = await import('../src/components/progress/QuarterReport.vue')
+    const wrapper = mount(QuarterReport, { props: { learnerId: 7 } })
+    await flushPromises()
+
+    await wrapper.findAll('input[name=quarter]')[1].trigger('change')
+    expect(wrapper.find('#report-from').element.value).toBe('2026-09-08')
+    await wrapper.find('#report-remarks').setValue('Reads at home & school')
+    const link = wrapper.find('a.btn-primary')
+    expect(link.attributes('href')).toBe('/api/learners/7/report?quarter=2&from=2026-09-08&to=2026-11-14&remarks=Reads+at+home+%26+school')
+
+    await wrapper.find('#report-to').setValue('2026-09-01')
+    expect(wrapper.find('a.btn-primary').attributes('href')).toBeUndefined()
+    expect(wrapper.text()).toContain('The end date must be on or after the start date.')
+  })
+})

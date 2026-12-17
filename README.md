@@ -21,7 +21,7 @@ The demo learner Paolo Reyes is made up. His printed IEP is in [docs/sample-iep.
 2. **Present levels** - strengths and interests, academic and functional performance, and input from the family.
 3. **Annual goals and steps** - start from the **goal bank**, 48 ready-made goals in nine areas (reading, writing, math, communication, social and emotional, behavior, daily living and self-help, motor skills, and pre-vocational skills). Each one comes with a baseline line, when it counts as met, how to check it and three steps. Pick one, fill each ___ with the learner's numbers and change any words. The app won't save a goal while a ___ is left. Each goal has short-term objectives you can tick off.
 4. **Accommodations, modifications and services** - checklists grouped by how lessons are presented, how the learner responds, setting, timing, modifications and services, with your own additions and short notes.
-5. **Progress monitoring** - log a check for a goal in a few seconds (date, a rating from "Not yet" to "Achieved", and a note). A line chart shows the term at a glance.
+5. **Progress monitoring** - log a check for a goal in a few seconds (date, a rating from "Not yet" to "Achieved", and a note). A line chart shows the term at a glance. The **quarterly progress report** prints one page for parents per quarter: how each goal moved, the steps met, the next step, your remarks and lines for the adviser and the parent or guardian to sign. Quarters come from the plan's start and end dates, or from the school year (June to March) when those are blank.
 6. **IEP team** - roles and names. Signature and date lines print blank so the team signs on paper.
 
 The **Print IEP** button makes an A4 PDF in a general IEP layout: learner information, present levels, annual goals with objectives, accommodations and services, progress monitoring with the latest checks, and the team with blank signature lines.
@@ -37,7 +37,7 @@ Each teacher signs in and sees only the learners they added. The demo account ho
 ```
 api/
   public/        front controller, built frontend goes here
-  src/           App (routes), Auth, LearnerStore, Validator, Catalog, GoalBank, Pdf/
+  src/           App (routes), Auth, LearnerStore, Validator, Catalog, GoalBank, Quarters, Pdf/
   database/      schema.sql
   bin/           migrate.php, seed.php
   tests/         PHPUnit tests
@@ -82,7 +82,7 @@ cd api && composer test       # PHPUnit
 cd web && npm test            # Vitest
 ```
 
-The API tests cover sign-in, CSRF, login throttling, validation, the goal bank, goals with steps and progress, supports and the team, the PDF (including that names and notes are escaped before they reach the PDF), and privacy between teachers. The frontend tests cover the API client, date and name helpers, the progress chart, the rating picker, the goal bank, and the goals, supports, progress and team parts of the learner page. GitHub Actions runs both, and builds the frontend, on every push and pull request.
+The API tests cover sign-in, CSRF, login throttling, validation, the goal bank, goals with steps and progress, supports and the team, the quarterly report and its quarters, the PDF (including that names and notes are escaped before they reach the PDF), and privacy between teachers. The frontend tests cover the API client, date and name helpers, the progress chart, the rating picker, the goal bank, the goals, supports, progress and team parts of the learner page, and the quarterly report form. GitHub Actions runs both, and builds the frontend, on every push and pull request.
 
 ### Deploying on Apache
 
